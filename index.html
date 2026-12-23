@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
-<!-- CONNEXION COMMUNE : page à héberger sur GitHub Pages. Version 1.0.0 « Mon code à moi » (23/12/2026).
+<!-- CONNEXION COMMUNE : page à héberger sur GitHub Pages. Version 1.1.0 « Pour toutes les applis » (23/12/2026).
      Elle ne contient aucun prénom, aucune donnée : l'appli n'est chargée qu'après la connexion.
      Fabriquée par robot/page-connexion.js à partir de pages/connexion.html (dépôt privé). Ne pas modifier ici. -->
 <head>
@@ -59,7 +59,7 @@
 
   /* ---------- première connexion et code oublié ---------- */
   function bienvenue(oubli) {
-    var connu = oubli ? (E.mail || E.mailConnu) : E.mailConnu;
+    var connu = E.mail;   // masquée par le serveur ; vide si aucune adresse n’est connue
     vue('<h1>' + (oubli ? 'Code oublié' : 'Salut ' + esc(E.nom) + ' 👋') + '</h1><p>' + (oubli ? 'On t’envoie un code par mail, puis tu choisis un nouveau code.' : 'Tu vas choisir ton code à toi. On vérifie d’abord ton adresse mail.') + '</p>' +
       '<form id="f">' + (connu ? '<p>Le mail partira à <b>' + esc(connu) + '</b>.</p>' : '<label for="mail">Ton adresse mail</label><input id="mail" type="email" autocomplete="email" required>') + '<button>Recevoir le code</button></form>' +
       '<button class="lien" id="par">Je n’ai pas accès à ce mail : envoyer à mes parents</button>' + (oubli ? '<button class="lien" id="ret">Retour</button>' : ''), 'mail');
