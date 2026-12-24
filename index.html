@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
-<!-- CONNEXION COMMUNE : page à héberger sur GitHub Pages. Version 2.0.0 « Un seul compte » (23/12/2026).
+<!-- CONNEXION COMMUNE : page à héberger sur GitHub Pages. Version 2.1.0 « Entrer avec son mail » (24/12/2026).
      Elle ne contient aucun prénom, aucune donnée : l'appli n'est chargée qu'après la connexion.
      Fabriquée par robot/page-connexion.js à partir de pages/connexion.html (dépôt privé). Ne pas modifier ici. -->
 <head>
@@ -57,12 +57,25 @@
   function formulaire(id, f) { $(id).onsubmit = function (ev) { ev.preventDefault(); agir(f); }; }
 
   function depart() {
-    if (!K) return vue('<h1>🔒 ' + esc(NOM) + '</h1><p>Cette appli s’ouvre avec ton lien personnel. Demande-le à un parent.</p>');
+    if (!K) return sansLien();
     cnx('etat').then(function (e) {
       E = e; LS.ecrire('k', K); COMMUN = 'cnx.c.' + e.compte + '.';
       if (e.ouverte) return ouvrir();
       if (e.passkeys || e.code) entree(); else bienvenue();
-    }).catch(function (e) { if (e.lien === false) LS.ecrire('k', ''); vue('<h1>' + esc(NOM) + '</h1><button id="re">Réessayer</button>'); dire(e.message); sur('re', function () { depart(); return Promise.resolve(); }); });
+    }).catch(function (e) { if (e.lien === false) { LS.ecrire('k', ''); K = ''; sansLien(); return dire(e.message); } vue('<h1>' + esc(NOM) + '</h1><button id="re">Réessayer</button>'); dire(e.message); sur('re', function () { depart(); return Promise.resolve(); }); });
+  }
+
+  /* ---------- sans lien personnel : l'adresse mail suffit pour retrouver son accès ---------- */
+  function sansLien() {
+    vue('<h1>' + esc(NOM) + '</h1><p>Entre avec ton adresse mail : tu reçois un code, et c’est tout.</p>' + AILLEURS + '<form id="f"><label for="mail">Ton adresse mail</label><input id="mail" type="email" autocomplete="email" required><button>Recevoir mon code</button></form><p style="margin-top:14px">Pas encore invité ? Demande un accès à un parent.</p>', 'mail');
+    formulaire('f', function () { var m = $('mail').value.trim(); return cnx('trouver', { mail: m }).then(function (r) { recu(r.vers, 'retrouver', { mail: m }, 'Si cette adresse a un accès, le code vient de partir à '); }); });
+  }
+  function choisir(l) {
+    var prendre = function (x) { K = x.k; LS.ecrire('k', K); return connecte(x); };
+    if (!l.length) return Promise.reject(new Error('Aucun accès avec cette adresse.'));
+    if (l.length === 1) return prendre(l[0]);
+    vue('<h1>Qui es-tu ?</h1>' + l.map(function (x, i) { return '<button id="q' + i + '"' + (i ? ' class="sec"' : '') + '>' + esc(x.nom) + '</button>'; }).join(''), 'q0');
+    l.forEach(function (x, i) { sur('q' + i, function () { return Promise.resolve(prendre(x)); }); });
   }
 
   /* ---------- entrer par mail : première visite, code oublié, appareil sans passkey ---------- */
@@ -80,9 +93,9 @@
     sur('ret', function () { entree(); return Promise.resolve(); });
   }
   /* Saisie du code reçu : il part tout seul dès le 6e chiffre */
-  function recu(vers, action, d) {
-    vue('<h1>Tape le code reçu</h1><p>Il vient de partir à <b>' + esc(vers) + '</b>. Regarde aussi dans les spams.</p><form id="f"><label for="otp">Code à 6 chiffres</label><input id="otp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required><button>Continuer</button></form><button class="lien" id="re">Rien reçu ? Recommencer</button>', 'otp');
-    var envoi = false, valider = function () { if (envoi) return Promise.resolve(); envoi = true; d.otp = $('otp').value; return cnx(action, d).then(connecte, function (e) { envoi = false; if ($('otp')) { $('otp').value = ''; } throw e; }); };
+  function recu(vers, action, d, debut) {
+    vue('<h1>Tape le code reçu</h1><p>' + (debut || 'Il vient de partir à ') + '<b>' + esc(vers) + '</b>. Regarde aussi dans les spams.</p><form id="f"><label for="otp">Code à 6 chiffres</label><input id="otp" class="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required><button>Continuer</button></form><button class="lien" id="re">Rien reçu ? Recommencer</button>', 'otp');
+    var envoi = false, valider = function () { if (envoi) return Promise.resolve(); envoi = true; d.otp = $('otp').value; return cnx(action, d).then(function (r) { return r.choix ? choisir(r.choix) : connecte(r); }, function (e) { envoi = false; if ($('otp')) { $('otp').value = ''; } throw e; }); };
     formulaire('f', valider); $('otp').oninput = function () { if (this.value.replace(/\D/g, '').length === 6) agir(valider); };
     sur('re', function () { depart(); return Promise.resolve(); });
   }
